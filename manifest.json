@@ -1,0 +1,17 @@
+{
+  "name": "صافي — متابعة الفلاتر",
+  "short_name": "صافي",
+  "description": "متابعة عملاء الفلاتر والصيانة والفواتير",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef4f7",
+  "theme_color": "#1f6f8b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
