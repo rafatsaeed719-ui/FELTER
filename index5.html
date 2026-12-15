@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صافي — متابعة الفلاتر</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<style>
+:root{--bg:#eef4f7;--card:#fff;--ink:#1d2b36;--muted:#6b7a86;--brand:#1f6f8b;--red:#c0392b;--amber:#d68910;--green:#1e8449}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:linear-gradient(135deg,#2a8db0,#1a5f78);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h2{margin:0;font-size:18px}
+.shell{display:block}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px;background:#fff;border-bottom:1px solid #dbe5ea}
+nav button{background:#f3f8fa;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 6px;box-shadow:none;font-size:14px;font-weight:bold;text-align:center;min-width:0}
+nav .ico{width:66px;height:66px;font-size:32px;border-radius:20px;flex:0 0 auto}
+@media (min-width:700px){nav{grid-template-columns:repeat(4,1fr)}}
+.store{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pcard{background:#fff;border-radius:14px;padding:10px;box-shadow:0 2px 6px rgba(0,0,0,.07);display:flex;flex-direction:column;gap:6px}
+.pimg{width:100%;aspect-ratio:1/1;border-radius:12px;background:#eef4f7;display:grid;place-items:center;font-size:48px;overflow:hidden}
+.pprice{color:var(--green);font-weight:bold;font-size:16px}
+.pcard input{margin-top:2px}
+nav button.on{background:#dceef5;color:var(--brand)}
+nav button.on .ico{outline:3px solid #ffd27a;outline-offset:3px}
+.wrap{padding:12px;max-width:1100px;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+@media (max-width:820px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr 1fr}
+  .day{min-height:50px}
+}
+button{background:var(--brand);color:#fff;border:0;border-radius:9px;padding:8px 12px;font:inherit;cursor:pointer;box-shadow:0 3px 0 #14495c}
+button.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand);box-shadow:none}
+button.danger{background:var(--red);box-shadow:0 3px 0 #7d2219}
+input,select,textarea{font:inherit;padding:9px;border:1px solid #c9d4db;border-radius:9px;background:#fff;width:100%;max-width:100%}
+input.sm{width:130px}
+input[type=checkbox]{width:auto}
+textarea{min-height:70px}
+.form{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.row2{display:flex;gap:6px;margin-top:8px}
+.row2 input{flex:1}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.07)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eef2f5;flex-wrap:wrap}
+.item small,.crow small{display:block;color:var(--muted)}
+.crow{display:flex;justify-content:space-between;gap:8px;cursor:pointer;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--card);border-radius:14px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.07)}
+.kpi span{display:block;color:var(--muted);font-size:13px}
+.kpi b{font-size:18px}
+.red{color:var(--red)} .amber{color:var(--amber)} .green{color:var(--green)}
+.chip{display:inline-block;padding:3px 9px;border-radius:99px;background:#eef2f5;font-size:13px}
+.chip.red{background:#fbe3e0;color:var(--red)}
+.chip.green{background:#dff3e6;color:var(--green)}
+.chip.amber{background:#fdf0d5;color:var(--amber)}
+.muted{color:var(--muted)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#1d2b36;color:#fff;padding:10px 18px;border-radius:10px;z-index:9}
+.hide{display:none}
+.login{max-width:380px;margin:60px auto}
+.login h1{font-size:22px;text-align:center}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+/* 3D-style icons */
+.ico{width:52px;height:52px;border-radius:16px;display:inline-grid;place-items:center;font-size:26px;flex:0 0 auto;
+  background:radial-gradient(circle at 30% 25%,#c9f0ff 0%,#4fb3d9 45%,#1a5f78 100%);
+  box-shadow:0 6px 0 #113f50,0 12px 18px rgba(0,0,0,.25),inset 0 2px 4px rgba(255,255,255,.7);transform:translateY(-2px)}
+.ico.sm{width:34px;height:34px;font-size:17px;border-radius:11px;box-shadow:0 4px 0 #113f50,0 8px 12px rgba(0,0,0,.2),inset 0 2px 3px rgba(255,255,255,.7)}
+.ico.g{background:radial-gradient(circle at 30% 25%,#d9ffe6 0%,#4cc37a 45%,#1e6b3f 100%);box-shadow:0 6px 0 #144d2c,0 12px 18px rgba(0,0,0,.25),inset 0 2px 4px rgba(255,255,255,.7)}
+.ico.o{background:radial-gradient(circle at 30% 25%,#ffe9c2 0%,#f0a33a 45%,#8f5a0e 100%);box-shadow:0 6px 0 #6b420a,0 12px 18px rgba(0,0,0,.25),inset 0 2px 4px rgba(255,255,255,.7)}
+.ico.r{background:radial-gradient(circle at 30% 25%,#ffd6d1 0%,#e8604f 45%,#8c2317 100%);box-shadow:0 6px 0 #6b1a12,0 12px 18px rgba(0,0,0,.25),inset 0 2px 4px rgba(255,255,255,.7)}
+.thumb{width:52px;height:52px;border-radius:14px;object-fit:cover;box-shadow:0 6px 12px rgba(0,0,0,.2);flex:0 0 auto}
+.avatar{width:96px;height:96px;border-radius:24px;object-fit:cover;box-shadow:0 10px 20px rgba(0,0,0,.25)}
+.bubble{background:#eef2f5;padding:8px 12px;border-radius:12px;margin:6px 0;max-width:80%}
+.bubble.me{background:#d4f1e0;margin-right:auto;margin-left:0}
+.chat{max-height:260px;overflow-y:auto;background:#f7fafb;border-radius:10px;padding:8px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px;border-bottom:1px solid #eef2f5;text-align:right}
+ul{padding-right:20px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dn{text-align:center;color:var(--muted);font-size:13px}
+.day{background:#f7fafb;border-radius:10px;min-height:62px;padding:6px;cursor:pointer;font-size:13px;border:1px solid #e3ebf0}
+.day.today{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.day.sel{background:#dff0f7}
+.day .cnt{display:block;color:var(--green);font-weight:bold}
+.day small{display:block;color:var(--amber)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.reason{display:inline-block;background:#fdf0d5;color:#8a5a07;border-radius:8px;padding:2px 8px;margin:2px 4px 2px 0;font-size:13px}
+@media print{body *{visibility:hidden}#invoice,#invoice *{visibility:visible}#invoice{position:absolute;top:0;right:0;left:0;box-shadow:none}#invoice .btns{display:none}}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:20px">جاري التحميل…</p></div>
+<script>
+/* ============================================================
+   1) حط إعدادات مشروع Firebase هنا (من Project settings > Web app)
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBNcuqhvmC57FcfSyP6rV7hePT6EBLt4yE",
+  authDomain: "falter-c4839.firebaseapp.com",
+  projectId: "falter-c4839",
+  storageBucket: "falter-c4839.firebasestorage.app",
+  messagingSenderId: "1013375606318",
+  appId: "1:1013375606318:web:1f05dfb9b4b3eb80f809bf"
+};
+const configured = firebaseConfig.apiKey !== "PASTE_HERE";
+
+let fdb = null, fst = null;
+if (configured) {
+  firebase.initializeApp(firebaseConfig);
+  fdb = firebase.firestore();
+  fst = firebase.storage();
+}
+
+const S = {
+  role: null, cid: null, mode: 'a', tab: 'dash', selId: null, calMonth: new Date(), calDay: null, flash: '', open: {}, draft: null, editing: null,
+  clients: [], filters: [], tx: [], visits: [], jobs: [], msgs: [], products: [], orders: [], expenses: [],
+  settings: { shop: 'صافي', phone: '', adminPwd: 'admin123' }
+};
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => (Math.round(n * 100) / 100).toLocaleString('ar-EG') + ' ج.م';
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => iso(new Date());
+const parse = s => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+const addMonths = (s, n) => { const d = parse(s); d.setMonth(d.getMonth() + Number(n)); return iso(d); };
+const daysBetween = (a, b) => Math.round((parse(a) - parse(b)) / 86400000);
+const col = n => fdb.collection(n);
+const docs = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
+const DAYS = ['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+const CATS = ['فلاتر','شموع','أجهزة','خدمات'];
+const CAT_ICON = { 'فلاتر':'💧', 'شموع':'🕯️', 'أجهزة':'🏠', 'خدمات':'🛠️' };
+function sure(btn, fn) { if (btn.dataset.s) fn(); else { btn.dataset.s = '1'; btn.textContent = 'اضغط تاني للتأكيد'; } }
+function toast(t) { S.flash = t; render(); }
+
+/* ---------- data helpers ---------- */
+const getC = id => S.clients.find(c => c.id === id);
+const cFilters = id => S.filters.filter(f => f.cid === id);
+const cTx = id => S.tx.filter(t => t.cid === id);
+const cVisits = id => S.visits.filter(v => v.cid === id);
+const cMsgs = id => S.msgs.filter(m => m.cid === id);
+const charges = id => cTx(id).filter(t => t.type === 'charge').reduce((s, t) => s + t.amount, 0);
+const payments = id => cTx(id).filter(t => t.type === 'payment').reduce((s, t) => s + t.amount, 0);
+const owed = id => charges(id) - payments(id);
+const receivable = () => S.clients.reduce((s, c) => s + Math.max(0, owed(c.id)), 0);
+const sumExp = () => S.expenses.reduce((s, e) => s + e.amount, 0);
+const fStatus = f => { const due = f.nextDue || addMonths(f.last || f.install, f.months); return { due, days: daysBetween(due, today()) }; };
+const fColor = d => d < 0 ? 'red' : d <= 14 ? 'amber' : 'green';
+const fLabel = d => d < 0 ? 'متأخر ' + (-d) + ' يوم' : d === 0 ? 'مستحق النهارده' : 'باقي ' + d + ' يوم';
+const orderTotal = o => o.items.reduce((s, i) => s + i.qty * i.price, 0);
+function planInfo(c) {
+  const p = c.plan; if (!p || !p.start) return null;
+  const end = addMonths(p.start, p.months || 12);
+  return { name: p.name, price: p.price || 0, start: p.start, end, days: daysBetween(end, today()) };
+}
+function lastVisitDate(id) {
+  const h = S.visits.filter(v => v.cid === id && v.done).map(v => v.date).sort();
+  return h.length ? h[h.length - 1] : null;
+}
+/* أسباب إن العميل محتاج زيارة */
+function visitReasons(c) {
+  const r = [];
+  cFilters(c.id).forEach(f => {
+    const s = fStatus(f);
+    if (s.days <= 14) r.push(s.days < 0 ? 'فلتر ' + f.name + ' متأخر ' + (-s.days) + ' يوم' : 'فلتر ' + f.name + (s.days === 0 ? ' هيتغير النهارده' : ' هيتغير بعد ' + s.days + ' يوم'));
+  });
+  const nv = c.nextVisit;
+  if (nv && nv.date) {
+    const d = daysBetween(nv.date, today());
+    if (d <= 3) r.push(d < 0 ? 'زيارة فاتت موعدها (' + nv.date + ')' : 'زيارة ' + (d === 0 ? 'النهارده' : 'بعد ' + d + ' يوم'));
+  }
+  if (cFilters(c.id).length || c.plan) {
+    const last = lastVisitDate(c.id);
+    if (!last) r.push('مزرتوش قبل كده');
+    else if (daysBetween(today(), last) > 60) r.push('آخر زيارة من ' + daysBetween(today(), last) + ' يوم');
+  }
+  const b = owed(c.id); if (b > 0) r.push('عليه ' + money(b));
+  const pl = planInfo(c); if (pl && pl.days <= 14) r.push(pl.days < 0 ? 'الاشتراك خلص' : 'الاشتراك يخلص خلال ' + pl.days + ' يوم');
+  return r;
+}
+
+/* ---------- realtime listeners ---------- */
+function listen() {
+  const sub = (ref, key, sort) => ref.onSnapshot(s => {
+    let v = docs(s); if (sort) v.sort(sort); S[key] = v; render();
+  }, e => toast('خطأ في البيانات: ' + e.message));
+  sub(col('clients'), 'clients', (a, b) => a.name.localeCompare(b.name));
+  sub(col('filters'), 'filters');
+  sub(col('tx'), 'tx');
+  sub(col('visits'), 'visits');
+  sub(col('jobs'), 'jobs');
+  sub(col('messages'), 'msgs', (a, b) => (a.at ? a.at.seconds : 0) - (b.at ? b.at.seconds : 0));
+  sub(col('products'), 'products');
+  sub(col('orders'), 'orders');
+  sub(col('expenses'), 'expenses');
+  col('settings').doc('main').onSnapshot(d => { if (d.exists) S.settings = { ...S.settings, ...d.data() }; render(); });
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!configured) {
+    $('app').innerHTML = '<div class="card"><h3>لسه ماحطتش إعدادات Firebase</h3><p class="muted">افتح الملف وحط الـ firebaseConfig في أول السكربت.</p></div>';
+    return;
+  }
+  const html = !S.role ? loginView() : S.role === 'admin' ? adminView() : clientView();
+  const f = S.flash ? '<div class="toast">' + esc(S.flash) + '</div>' : '';
+  S.flash = '';
+  $('app').innerHTML = f + html;
+  const t = document.querySelector('.toast'); if (t) setTimeout(() => t.remove(), 2500);
+  Object.keys(S.open).forEach(k => { if (S.open[k]) { const el = $(k); if (el) el.classList.remove('hide'); } });
+  const cb = $('chatbox'); if (cb) cb.scrollTop = cb.scrollHeight;
+}
+function toggleForm(id) { S.open[id] = !S.open[id]; const el = $(id); if (el) el.classList.toggle('hide', !S.open[id]); }
+
+/* ---------- login ---------- */
+function loginView() {
+  return '<div class="login card"><h1>صافي — متابعة الفلاتر</h1>' +
+    '<div class="btns"><button class="' + (S.mode === 'a' ? '' : 'ghost') + '" onclick="setMode(\'a\')">دخول المدير</button>' +
+    '<button class="' + (S.mode === 'c' ? '' : 'ghost') + '" onclick="setMode(\'c\')">دخول العميل</button></div>' +
+    '<form class="form" onsubmit="login(event)">' +
+    (S.mode === 'a'
+      ? '<input id="ap" type="password" placeholder="كلمة سر المدير" required>'
+      : '<input id="cp" inputmode="tel" placeholder="رقم الموبايل" required><input id="cpw" type="password" placeholder="كلمة السر" required>') +
+    '<button type="submit">دخول</button></form></div>';
+}
+function setMode(m) { S.mode = m; render(); }
+function login(e) {
+  e.preventDefault();
+  if (S.mode === 'a') {
+    if ($('ap').value !== S.settings.adminPwd) return toast('كلمة السر غلط');
+    S.role = 'admin'; S.tab = 'dash'; S.selId = null; render(); return;
+  }
+  const c = S.clients.find(x => x.phone === $('cp').value.trim() && x.pwd === $('cpw').value);
+  if (!c) return toast('الموبايل أو كلمة السر غلط');
+  S.role = 'client'; S.cid = c.id; render();
+}
+function logout() { S.role = null; S.cid = null; S.selId = null; render(); }
+
+/* ---------- photos ---------- */
+function compress(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob(b => b ? res(b) : rej(new Error('فشل ضغط الصورة')), 'image/jpeg', 0.8);
+    };
+    img.onerror = () => rej(new Error('الملف ده مش صورة'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+function uploadPhoto(input, coll, id) {
+  const f = input.files && input.files[0]; if (!f) return;
+  toast('جاري رفع الصورة…');
+  compress(f)
+    .then(blob => { const ref = fst.ref('photos/' + coll + '/' + id + '_' + Date.now() + '.jpg'); return ref.put(blob).then(() => ref.getDownloadURL()); })
+    .then(url => col(coll).doc(id).update({ photo: url }))
+    .then(() => toast('اتحفظت الصورة'))
+    .catch(e => toast('فشل رفع الصورة: ' + e.message));
+}
+const photoInput = (coll, id) => '<input type="file" accept="image/*" onchange="uploadPhoto(this,\'' + coll + '\',\'' + id + '\')">';
+
+/* ---------- admin shell ---------- */
+function adminView() {
+  const tabs = [['dash','الرئيسية','📊'],['clients','العملاء','👤'],['calendar','التقويم','🗓️'],['products','الأصناف','🏷️'],['orders','الطلبات','🛒'],['finance','المالية','💰'],['settings','الإعدادات','⚙️']];
+  const nav = tabs.map(t => '<button class="' + (S.tab === t[0] ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')"><span class="ico">' + t[2] + '</span>' + t[1] + '</button>').join('');
+  const views = { dash: dashTab, clients: clientsTab, calendar: calendarTab, products: productsTab, orders: ordersTab, finance: financeTab, settings: settingsTab };
+  const body = (S.tab === 'clients' && S.selId && getC(S.selId)) ? clientDetail(getC(S.selId)) : views[S.tab]();
+  return '<header><div class="row"><span class="ico sm">💧</span><h2>' + esc(S.settings.shop) + ' — المدير</h2></div><button class="ghost" onclick="logout()">خروج</button></header>' +
+    '<div class="shell"><nav>' + nav + '</nav><div class="wrap">' + body + '</div></div>';
+}
+function go(t) { S.tab = t; S.selId = null; render(); }
+function kpi(label, val, cls) { return '<div class="kpi ' + (cls || '') + '"><span>' + label + '</span><b>' + val + '</b></div>'; }
+
+/* ---------- dashboard: two side-by-side lists ---------- */
+function dashTab() {
+  const needs = S.clients.map(c => ({ c, r: visitReasons(c) })).filter(x => x.r.length).sort((a, b) => b.r.length - a.r.length);
+  const upcoming = S.clients.filter(c => c.nextVisit && c.nextVisit.date).sort((a, b) => a.nextVisit.date.localeCompare(b.nextVisit.date));
+  const dueF = [];
+  S.filters.forEach(f => { const s = fStatus(f); if (s.days <= 14) dueF.push({ f, s, c: getC(f.cid) }); });
+  dueF.sort((a, b) => a.s.days - b.s.days);
+  const newOrders = S.orders.filter(o => o.status === 'جديد').length;
+  const left = '<div class="card"><h3>محتاجين زيارة (' + needs.length + ')</h3>' +
+    (needs.map(x => '<div class="item" style="cursor:pointer;display:block" onclick="openClient(\'' + x.c.id + '\')"><b>' + esc(x.c.name) + '</b><div>' +
+      x.r.map(r => '<span class="reason">' + esc(r) + '</span>').join('') + '</div></div>').join('') || '<p class="muted">مفيش حد محتاج زيارة دلوقتي</p>') + '</div>';
+  const right = '<div class="card"><h3>الزيارات القادمة</h3>' +
+    (upcoming.map(c => { const d = daysBetween(c.nextVisit.date, today()); return '<div class="item" style="cursor:pointer" onclick="openClient(\'' + c.id + '\')"><div><b>' + esc(c.name) + '</b><small>' + esc(c.nextVisit.task || 'بدون تفاصيل') + '</small></div>' +
+      '<div class="acts"><span class="chip ' + (c.nextVisit.confirmed ? 'green' : '') + '">' + (c.nextVisit.confirmed ? 'مثبتة' : 'مش مثبتة') + '</span><span class="chip ' + (d < 0 ? 'red' : '') + '">' + (d < 0 ? 'فاتت' : d === 0 ? 'النهارده' : 'بعد ' + d + ' يوم') + '</span></div></div>'; }).join('') || '<p class="muted">مفيش زيارات متحددة</p>') + '</div>' +
+    '<div class="card"><h3>تنبيهات الفلاتر</h3>' +
+    (dueF.filter(x => x.c).map(x => '<div class="item" style="cursor:pointer" onclick="openClient(\'' + x.c.id + '\')"><div class="row"><span class="ico sm ' + (fColor(x.s.days) === 'red' ? 'r' : fColor(x.s.days) === 'amber' ? 'o' : 'g') + '">💧</span><div><b>' + esc(x.c.name) + '</b><small>' + esc(x.f.name) + ' · ' + x.s.due + '</small></div></div><span class="chip">' + fLabel(x.s.days) + '</span></div>').join('') || '<p class="muted">مفيش فلاتر مستحقة قريب</p>') + '</div>';
+  return '<section class="kpis">' + kpi('عدد العملاء', S.clients.length) + kpi('طلبات جديدة', newOrders) + kpi('مستحق على العملاء', money(receivable()), 'red') + '</section>' +
+    '<div class="grid2">' + left + right + '</div>';
+}
+
+/* ---------- clients list (search) ---------- */
+function clientsTab() {
+  const rows = S.clients.map(c => {
+    const b = owed(c.id);
+    const nf = cFilters(c.id).map(fStatus).sort((a, b) => a.days - b.days)[0];
+    const pl = planInfo(c);
+    return '<div class="card crow" data-s="' + esc((c.name + ' ' + c.phone + ' ' + (c.address || '') + ' ' + (pl ? pl.name : '')).toLowerCase()) + '" onclick="openClient(\'' + c.id + '\')">' +
+      '<div class="row">' + (c.photo ? '<img class="thumb" src="' + esc(c.photo) + '">' : '<span class="ico sm">👤</span>') +
+      '<div><b>' + esc(c.name) + '</b><small>' + esc(c.phone) + '</small></div></div>' +
+      '<div style="text-align:left"><span class="chip ' + (b > 0 ? 'red' : 'green') + '">' + (b > 0 ? 'عليه ' + money(b) : b < 0 ? 'رصيد ' + money(-b) : 'خالص') + '</span>' +
+      (nf ? '<small class="' + fColor(nf.days) + '">' + fLabel(nf.days) + '</small>' : '') + '</div></div>';
+  }).join('') || '<p class="muted">مفيش عملاء لسه</p>';
+  return '<div class="card"><div class="row"><h3>العملاء (' + S.clients.length + ')</h3><button onclick="toggleForm(\'nc\')">+ عميل جديد</button></div>' +
+    '<div id="nc" class="hide">' + clientForm(null) + '</div>' +
+    '<input id="q" placeholder="ابحث بالاسم أو الموبايل أو العنوان أو الاشتراك" oninput="filterClients()"></div>' + rows;
+}
+function filterClients() {
+  const q = $('q').value.trim().toLowerCase();
+  document.querySelectorAll('.crow').forEach(r => { r.style.display = r.dataset.s.includes(q) ? '' : 'none'; });
+}
+function openClient(id) { S.selId = id; S.tab = 'clients'; S.open = {}; S.draft = null; render(); window.scrollTo(0, 0); }
+function clientForm(c) {
+  const e = c || {};
+  return '<div class="form"><input id="cn" placeholder="اسم العميل" value="' + esc(e.name) + '">' +
+    '<input id="cph" inputmode="tel" placeholder="رقم الموبايل (اسم الدخول)" value="' + esc(e.phone) + '">' +
+    '<input id="cpw" placeholder="كلمة السر للعميل" value="' + esc(e.pwd) + '">' +
+    '<input id="cad" placeholder="العنوان" value="' + esc(e.address) + '">' +
+    '<button onclick="saveClient(' + (c ? '\'' + c.id + '\'' : 'null') + ')">' + (c ? 'حفظ التعديل' : 'إضافة العميل') + '</button></div>';
+}
+function saveClient(id) {
+  const data = { name: $('cn').value.trim(), phone: $('cph').value.trim(), pwd: $('cpw').value.trim(), address: $('cad').value.trim() };
+  if (!data.name || !data.phone || !data.pwd) return toast('لازم الاسم والموبايل وكلمة السر');
+  if (S.clients.some(x => x.phone === data.phone && x.id !== id)) return toast('الموبايل ده مسجل قبل كده');
+  if (id) { col('clients').doc(id).update(data).then(() => toast('اتحفظ التعديل')); }
+  else {
+    col('clients').add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }).then(ref => { S.selId = ref.id; S.tab = 'clients'; toast('اتضاف العميل'); });
+  }
+}
+function deleteWhere(coll, field, value) {
+  return col(coll).where(field, '==', value).get().then(s => {
+    const batch = fdb.batch(); s.docs.forEach(d => batch.delete(d.ref)); return batch.commit();
+  });
+}
+function delClient(id) {
+  Promise.all(['filters', 'tx', 'visits', 'messages'].map(c => deleteWhere(c, 'cid', id)))
+    .then(() => col('clients').doc(id).delete())
+    .then(() => { S.selId = null; toast('اتحذف العميل'); });
+}
+
+/* ---------- client detail (admin) ---------- */
+function clientDetail(c) {
+  const b = owed(c.id), pl = planInfo(c), nv = c.nextVisit;
+  const reasons = visitReasons(c);
+
+  // الزيارة الجاية
+  const nvBlock = '<div class="card"><h3>الزيارة الجاية</h3>' +
+    (nv && nv.date
+      ? '<div class="row"><div><b>' + nv.date + '</b> <span class="chip ' + (nv.confirmed ? 'green' : '') + '">' + (nv.confirmed ? 'مثبتة' : 'مش مثبتة') + '</span>' +
+        '<p style="margin:6px 0">هعمل إيه: ' + esc(nv.task || '—') + '</p></div>' +
+        '<div class="acts"><button onclick="completeVisit(\'' + c.id + '\')">تمت الزيارة ✓</button></div></div>'
+      : '<p class="muted">مفيش زيارة متحددة</p>') +
+    '<div class="btns"><button class="ghost" onclick="toggleForm(\'fnv\')">' + (nv && nv.date ? 'تعديل الزيارة' : 'تحديد زيارة') + '</button></div>' +
+    '<div id="fnv" class="hide"><div class="form"><label class="muted">معاد الزيارة</label><input id="nvd" type="date" value="' + (nv && nv.date ? nv.date : today()) + '">' +
+    '<textarea id="nvt" placeholder="هعمل إيه في الزيارة الجاية">' + esc(nv ? nv.task : '') + '</textarea>' +
+    '<label><input id="nvc" type="checkbox" ' + (nv && nv.confirmed ? 'checked' : '') + '> الموعد ده مثبت</label>' +
+    '<button onclick="saveNextVisit(\'' + c.id + '\')">حفظ الزيارة</button></div></div>' +
+    '<div style="margin-top:10px"><b>ليه محتاج تزوره:</b><div>' + (reasons.map(r => '<span class="reason">' + esc(r) + '</span>').join('') || '<span class="muted">مفيش سبب دلوقتي</span>') + '</div></div></div>';
+
+  // الفلاتر
+  const fl = cFilters(c.id).map(f => {
+    const s = fStatus(f), paid = paidFor(f.id), price = f.price || 0, remain = Math.max(0, price - paid);
+    const instTxt = f.payType === 'تقسيط' && f.inst ? ' · ' + f.inst + ' قسط' : '';
+    return '<div class="item" style="display:block"><div class="row">' +
+      (f.photo ? '<img class="thumb" src="' + esc(f.photo) + '">' : '<span class="ico o sm">🕯️</span>') +
+      '<div><b>' + esc(f.name) + '</b><small>تركيب: ' + f.install + ' · ' + (f.payType || 'كاش') + instTxt + ' · السعر ' + money(price) + '</small>' +
+      '<small>المدفوع: ' + money(paid) + ' · المتبقي: <b class="' + (remain > 0 ? 'red' : 'green') + '">' + money(remain) + '</b></small>' +
+      '<small class="' + fColor(s.days) + '">التجديد: ' + s.due + ' (' + fLabel(s.days) + ')</small></div></div>' +
+      '<div class="acts"><button onclick="changeFilter(\'' + f.id + '\')">اتغير النهارده</button>' +
+      '<button class="ghost" onclick="toggleForm(\'fe' + f.id + '\')">تعديل</button>' +
+      '<button class="ghost" onclick="toggleForm(\'fp' + f.id + '\')">صورة</button>' +
+      '<button class="danger" onclick="sure(this,()=>delDoc(\'filters\',\'' + f.id + '\'))">حذف</button></div>' +
+      '<div id="fp' + f.id + '" class="hide">' + photoInput('filters', f.id) + '</div>' +
+      '<div id="fe' + f.id + '" class="hide">' + filterEditForm(f) + '</div></div>';
+  }).join('') || '<p class="muted">مفيش فلاتر مسجلة</p>';
+  const opts = S.products.filter(p => p.cat !== 'خدمات').map(p => '<option value="' + p.id + '" data-price="' + p.price + '">' + esc(p.name) + '</option>').join('');
+  const filterForm = '<div class="form"><label class="muted">اختار من الأصناف</label><select id="fpsel" onchange="pickProduct(this)"><option value="">— اكتب يدوي —</option>' + opts + '</select>' +
+    '<input id="fn" placeholder="اسم الفلتر / الجهاز">' +
+    '<input id="fpr" type="number" min="0" placeholder="سعر الفلتر">' +
+    '<label class="muted">الدفع</label><select id="fpt"><option>كاش</option><option>تقسيط</option></select>' +
+    '<input id="fic" type="number" min="0" placeholder="عدد الأقساط (لو تقسيط)">' +
+    '<label class="muted">تاريخ التركيب</label><input id="fi" type="date" value="' + today() + '">' +
+    '<label class="muted">مدة الاستبدال بالشهور</label><input id="fm" type="number" min="1" value="6">' +
+    '<label class="muted">تاريخ آخر تغيير (لو اتغير قبل كده)</label><input id="fl" type="date">' +
+    '<button onclick="addFilter(\'' + c.id + '\')">حفظ الفلتر</button></div>';
+
+  // الحركات المالية
+  const tx = [...cTx(c.id)].sort((a, b) => b.date.localeCompare(a.date)).map(t => '<div class="item" style="display:block"><div class="row"><div><b class="' + (t.type === 'charge' ? 'red' : 'green') + '">' +
+    (t.type === 'charge' ? '+ مطالبة ' : '− دفعة ') + money(t.amount) + '</b><small>' + t.date + ' · ' + esc(t.note) + '</small></div>' +
+    '<div class="acts"><button class="ghost" onclick="toggleForm(\'et' + t.id + '\')">تعديل</button>' +
+    '<button class="danger" onclick="sure(this,()=>delDoc(\'tx\',\'' + t.id + '\'))">حذف</button></div></div>' +
+    '<div id="et' + t.id + '" class="hide">' + txEditForm(t) + '</div></div>').join('') || '<p class="muted">مفيش حركات</p>';
+  const txForm = '<div class="form"><select id="tt"><option value="charge">مطالبة (زيادة المديونية)</option><option value="payment">دفعة (تقليل المديونية)</option></select>' +
+    '<select id="tf"><option value="">— بدون ربط بفلتر —</option>' + cFilters(c.id).map(f => '<option value="' + f.id + '">' + esc(f.name) + '</option>').join('') + '</select>' +
+    '<input id="ta" type="number" min="0" placeholder="المبلغ"><input id="td" type="date" value="' + today() + '"><input id="tn" placeholder="ملاحظة">' +
+    '<button onclick="addTx(\'' + c.id + '\')">حفظ الحركة</button></div>';
+
+  // تاريخ الزيارات
+  const vs = [...cVisits(c.id)].sort((a, b) => b.date.localeCompare(a.date)).map(v => '<div class="item"><div><b>' + v.date + '</b><small>' + esc(v.note) + '</small></div>' +
+    '<button class="danger" onclick="sure(this,()=>delDoc(\'visits\',\'' + v.id + '\'))">حذف</button></div>').join('') || '<p class="muted">مفيش زيارات اتعملت</p>';
+
+  const planForm = '<div class="form"><input id="pl_n" placeholder="اسم الباقة" value="' + esc(c.plan ? c.plan.name : '') + '">' +
+    '<input id="pl_p" type="number" min="0" placeholder="سعر الباقة" value="' + (c.plan ? c.plan.price : '') + '">' +
+    '<label class="muted">بداية الاشتراك</label><input id="pl_s" type="date" value="' + (c.plan ? c.plan.start : today()) + '">' +
+    '<input id="pl_m" type="number" min="1" placeholder="مدة الاشتراك بالشهور" value="' + (c.plan ? c.plan.months : 12) + '">' +
+    '<button onclick="savePlan(\'' + c.id + '\')">حفظ الاشتراك</button></div>';
+  const locVal = c.lat != null ? c.lat + ',' + c.lng : '';
+  const locBlock = '<p>' + (c.lat != null ? '📍 <a href="https://www.google.com/maps?q=' + c.lat + ',' + c.lng + '" target="_blank">افتح على الخريطة</a>' : '📍 مفيش لوكيشن محفوظ') + '</p>' +
+    '<div class="row2"><input id="loc" placeholder="الصق رابط Google Maps أو lat,lng" value="' + esc(locVal) + '"><button onclick="saveLoc(\'' + c.id + '\')">حفظ</button>' +
+    '<button class="ghost" onclick="useMyLoc(\'' + c.id + '\')">موقعي</button></div>';
+
+  return '<div class="card"><div class="row">' + (c.photo ? '<img class="avatar" src="' + esc(c.photo) + '">' : '<span class="ico" style="width:96px;height:96px;font-size:44px;border-radius:24px">👤</span>') +
+    '<div style="flex:1"><h3 style="margin:0">' + esc(c.name) + '</h3><p class="muted" style="margin:4px 0">📞 ' + esc(c.phone) + ' · 📍 ' + esc(c.address || '—') + '</p>' +
+    '<p class="muted" style="margin:0">كلمة السر: ' + esc(c.pwd) + '</p></div>' +
+    '<button class="ghost" onclick="go(\'clients\')">رجوع</button></div>' +
+    '<div class="btns"><button onclick="toggleForm(\'inv\')">فاتورة</button><button class="ghost" onclick="toggleForm(\'fph\')">صورة البروفايل</button><button class="ghost" onclick="toggleForm(\'fe\')">تعديل البيانات</button>' +
+    '<button class="danger" onclick="sure(this,()=>resetClient(\'' + c.id + '\'))">تصفير حساب العميل</button>' +
+    '<button class="danger" onclick="sure(this,()=>delClient(\'' + c.id + '\'))">حذف العميل</button></div>' +
+    '<div id="inv" class="hide">' + invoiceBlock(c) + '</div><div id="fph" class="hide">' + photoInput('clients', c.id) + '</div><div id="fe" class="hide">' + clientForm(c) + '</div></div>' +
+    nvBlock +
+    '<div class="card"><h3>الاشتراك</h3>' + (pl ? '<p><b>' + esc(pl.name || 'باقة') + '</b> · ' + money(pl.price) + ' · من ' + pl.start + ' لحد ' + pl.end + ' · <span class="' + (pl.days < 0 ? 'red' : pl.days <= 14 ? 'amber' : 'green') + '">' + (pl.days < 0 ? 'منتهي من ' + (-pl.days) + ' يوم' : 'باقي ' + pl.days + ' يوم') + '</span></p>' : '<p class="muted">مفيش اشتراك مسجل</p>') +
+    '<button class="ghost" onclick="toggleForm(\'fsub\')">تعديل الاشتراك</button><div id="fsub" class="hide">' + planForm + '</div></div>' +
+    '<div class="kpis">' + kpi('إجمالي المطالبات', money(charges(c.id))) + kpi('المدفوع', money(payments(c.id)), 'green') + kpi(b >= 0 ? 'عليه' : 'رصيد له', money(Math.abs(b)), b > 0 ? 'red' : 'green') + '</div>' +
+    '<div class="btns"><button onclick="toggleForm(\'fjob\')">+ تسجيل عمل (تركيب / صيانة / خدمة / مخزن)</button><button onclick="toggleForm(\'ftx\')">+ حركة مالية</button><button onclick="toggleForm(\'ff\')">+ فلتر / جهاز</button></div>' +
+    '<div id="fjob" class="hide">' + jobForm(c.id) + '</div>' +
+    '<div id="ftx" class="hide">' + txForm + '</div><div id="ff" class="hide">' + filterForm + '</div>' +
+    '<div class="card"><h3>الأعمال والصيانة</h3>' + jobsList(c.id) + '</div>' +
+    '<div class="card"><h3>الموقع</h3>' + locBlock + '</div>' +
+    '<div class="card"><h3>الفلاتر والأجهزة</h3>' + fl + '</div>' +
+    '<div class="card"><h3>كشف الحساب</h3>' + tx + '</div>' +
+    '<div class="card"><h3>الزيارات اللي اتعملت</h3>' + vs + '</div>' +
+    '<div class="card"><h3>الشات مع العميل</h3>' + chatBox(c.id, 'admin') + '</div>' +
+    '<div class="card"><h3>ملاحظات</h3><textarea onchange="col(\'clients\').doc(\'' + c.id + '\').update({notes:this.value})">' + esc(c.notes) + '</textarea></div>';
+}
+function delDoc(coll, id) { col(coll).doc(id).delete().then(() => toast('اتحذف')); }
+function savePlan(cid) {
+  const plan = { name: $('pl_n').value.trim(), price: +$('pl_p').value || 0, start: $('pl_s').value, months: +$('pl_m').value || 12 };
+  if (!plan.start) return toast('اختار تاريخ البداية');
+  col('clients').doc(cid).update({ plan: plan }).then(() => toast('اتحفظ الاشتراك'));
+}
+
+/* ---------- filter & payment edits ---------- */
+function paidFor(fid) { return S.tx.filter(t => t.fid === fid && t.type === 'payment').reduce((s, t) => s + t.amount, 0); }
+function filterEditForm(f) {
+  return '<div class="form"><label class="muted">اسم الفلتر / الجهاز</label><input id="ef_n_' + f.id + '" value="' + esc(f.name) + '">' +
+    '<label class="muted">السعر</label><input id="ef_p_' + f.id + '" type="number" min="0" value="' + (f.price || 0) + '">' +
+    '<label class="muted">الدفع</label><select id="ef_t_' + f.id + '"><option ' + (f.payType !== 'تقسيط' ? 'selected' : '') + '>كاش</option><option ' + (f.payType === 'تقسيط' ? 'selected' : '') + '>تقسيط</option></select>' +
+    '<label class="muted">عدد الأقساط</label><input id="ef_c_' + f.id + '" type="number" min="0" value="' + (f.inst || 0) + '">' +
+    '<label class="muted">تاريخ التركيب</label><input id="ef_i_' + f.id + '" type="date" value="' + f.install + '">' +
+    '<label class="muted">مدة الاستبدال بالشهور</label><input id="ef_m_' + f.id + '" type="number" min="1" value="' + f.months + '">' +
+    '<label class="muted">تاريخ آخر تغيير</label><input id="ef_l_' + f.id + '" type="date" value="' + (f.last || '') + '">' +
+    '<label class="muted">تاريخ التجديد (لو فاضي بيتحسب تلقائي)</label><input id="ef_d_' + f.id + '" type="date" value="' + (f.nextDue || '') + '">' +
+    '<button onclick="saveFilter(\'' + f.id + '\')">حفظ الفلتر</button></div>';
+}
+function saveFilter(fid) {
+  const g = k => $(k + '_' + fid).value;
+  const name = g('ef_n').trim();
+  if (!name || !g('ef_i')) return toast('اكتب الاسم وتاريخ التركيب');
+  const payType = g('ef_t'), price = +g('ef_p') || 0;
+  col('filters').doc(fid).update({
+    name, price, payType, inst: payType === 'تقسيط' ? (+g('ef_c') || 0) : 0,
+    install: g('ef_i'), months: +g('ef_m') || 6, last: g('ef_l'), nextDue: g('ef_d')
+  }).then(() => toast('اتحفظ الفلتر'));
+}
+function txEditForm(t) {
+  return '<div class="form"><input id="et_a_' + t.id + '" type="number" min="0" value="' + t.amount + '"><input id="et_d_' + t.id + '" type="date" value="' + t.date + '"><input id="et_n_' + t.id + '" value="' + esc(t.note) + '">' +
+    '<button onclick="saveTx(\'' + t.id + '\')">حفظ التعديل</button></div>';
+}
+function saveTx(tid) {
+  const amount = +$('et_a_' + tid).value;
+  if (!(amount > 0)) return toast('ادخل مبلغ صح');
+  col('tx').doc(tid).update({ amount, date: $('et_d_' + tid).value, note: $('et_n_' + tid).value.trim() }).then(() => toast('اتعدّلت الحركة'));
+}
+
+/* ---------- invoice ---------- */
+function invoiceText(c) {
+  const lines = cFilters(c.id).map(f => '- ' + f.name + ': ' + money(f.price || 0) + ' (' + (f.payType || 'كاش') +
+    (f.payType === 'تقسيط' && f.inst ? '، ' + f.inst + ' قسط، القسط ' + money((f.price || 0) / f.inst) : '') + ')');
+  return ['فاتورة من ' + S.settings.shop, 'العميل: ' + c.name, 'التاريخ: ' + today(), '', ...lines,
+    ...cJobs(c.id).map(j => '- ' + j.title + ' (' + j.type + '): ' + money(j.total) + ' (' + (j.payType || 'كاش') + ')'), '',
+    'الإجمالي: ' + money(charges(c.id)), 'المدفوع: ' + money(payments(c.id)), 'المتبقي: ' + money(Math.max(0, owed(c.id)))].join('\n');
+}
+function waLink(phone, text) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  return 'https://wa.me/20' + digits.slice(-10) + '?text=' + encodeURIComponent(text);
+}
+function invoiceBlock(c) {
+  const rows = cFilters(c.id).map(f => { const paid = paidFor(f.id); return '<tr><td>' + esc(f.name) + '</td><td>' + (f.payType || 'كاش') + '</td><td>' + money(f.price || 0) +
+    '</td><td>' + money(paid) + '</td><td>' + money(Math.max(0, (f.price || 0) - paid)) + '</td></tr>'; }).join('');
+  return '<div id="invoice" class="card"><h3>فاتورة ' + esc(S.settings.shop) + '</h3><p class="muted">التاريخ: ' + today() + ' · العميل: ' + esc(c.name) + '</p>' +
+    '<table><tr><th>الصنف</th><th>الدفع</th><th>السعر</th><th>المدفوع</th><th>المتبقي</th></tr>' + (rows + jobRowsHtml(c.id) || '<tr><td colspan="5" class="muted">مفيش أصناف</td></tr>') + '</table>' +
+    '<p><b>الإجمالي: ' + money(charges(c.id)) + '</b> · المدفوع: ' + money(payments(c.id)) + ' · <b class="' + (owed(c.id) > 0 ? 'red' : 'green') + '">المتبقي: ' + money(Math.max(0, owed(c.id))) + '</b></p>' +
+    '<div class="btns"><button onclick="sendInvoice(\'' + c.id + '\')">ابعتها في الشات</button>' +
+    '<a href="' + waLink(c.phone, invoiceText(c)) + '" target="_blank" style="text-decoration:none"><button class="ghost" type="button">واتساب</button></a>' +
+    '<button class="ghost" onclick="newLine(\'' + c.id + '\')">+ بند جديد</button>' +
+    '<button class="ghost" onclick="window.print()">طباعة</button></div></div>';
+}
+function sendInvoice(cid) {
+  const c = getC(cid); if (!c) return;
+  col('messages').add({ cid, from: 'admin', text: invoiceText(c), at: firebase.firestore.FieldValue.serverTimestamp() }).then(() => toast('اتبعتت الفاتورة في الشات'));
+}
+
+/* ---------- jobs: تركيب / صيانة / خدمة / قطع من المخزن ---------- */
+const JOB_TYPES = ['تركيب فلتر', 'صيانة فلتر', 'خدمة', 'قطع من المخزن'];
+const newDraft = () => ({ type: 'تركيب فلتر', title: '', price: '', months: 6, date: today(), payType: 'كاش', inst: '', fid: '', notes: '', parts: [] });
+const cJobs = id => S.jobs.filter(j => j.cid === id);
+const jobTotal = d => (+d.price || 0) + d.parts.reduce((s, p) => s + p.qty * p.price, 0);
+function setDraft(k, v, re) { S.draft = S.draft || newDraft(); S.draft[k] = v; if (re) render(); }
+function addPart() {
+  const pid = $('jp').value, qty = +$('jq').value || 1, p = S.products.find(x => x.id === pid);
+  if (!p) return toast('اختار قطعة من المخزن');
+  S.draft = S.draft || newDraft();
+  S.draft.parts.push({ pid, name: p.name, qty, price: p.price });
+  render();
+}
+function removePart(i) { S.draft.parts.splice(i, 1); render(); }
+function jobForm(cid) {
+  const d = S.draft || (S.draft = newDraft());
+  const fs = cFilters(cid).map(f => '<option value="' + f.id + '" ' + (d.fid === f.id ? 'selected' : '') + '>' + esc(f.name) + '</option>').join('');
+  const prods = S.products.map(p => '<option value="' + p.id + '">' + esc(p.name) + ' (مخزون ' + (p.stock || 0) + ') — ' + money(p.price) + '</option>').join('');
+  const partsHtml = d.parts.map((p, i) => '<div class="item"><span>' + esc(p.name) + ' × ' + p.qty + ' = ' + money(p.qty * p.price) + '</span><button class="danger" onclick="removePart(' + i + ')">✕</button></div>').join('');
+  return '<div class="form">' +
+    (S.editing ? '<h4>تعديل العمل</h4>' : '') + '<label class="muted">نوع العمل</label><select onchange="setDraft(\'type\',this.value,true)">' + JOB_TYPES.map(t => '<option ' + (t === d.type ? 'selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+    '<input placeholder="وصف العمل (مثلاً: فلتر رواسب 5 مراحل)" value="' + esc(d.title) + '" oninput="setDraft(\'title\',this.value)">' +
+    '<input type="number" min="0" placeholder="سعر العمل" value="' + d.price + '" oninput="setDraft(\'price\',this.value)">' +
+    (d.type === 'تركيب فلتر' ? '<label class="muted">مدة الاستبدال بالشهور</label><input type="number" min="1" value="' + d.months + '" oninput="setDraft(\'months\',this.value)">' : '') +
+    (d.type === 'صيانة فلتر' ? '<label class="muted">الفلتر اللي اتصان</label><select onchange="setDraft(\'fid\',this.value)"><option value="">—</option>' + fs + '</select>' : '') +
+    '<label class="muted">التاريخ</label><input type="date" value="' + d.date + '" oninput="setDraft(\'date\',this.value)">' +
+    '<label class="muted">الدفع</label><select onchange="setDraft(\'payType\',this.value,true)"><option ' + (d.payType === 'كاش' ? 'selected' : '') + '>كاش</option><option ' + (d.payType === 'تقسيط' ? 'selected' : '') + '>تقسيط</option></select>' +
+    (d.payType === 'تقسيط' ? '<input type="number" min="0" placeholder="عدد الأقساط" value="' + d.inst + '" oninput="setDraft(\'inst\',this.value)">' : '') +
+    '<label class="muted">قطع من المخزن (بتتحسب على العميل)</label>' + partsHtml +
+    '<div class="row2"><select id="jp" style="flex:2">' + prods + '</select><input id="jq" type="number" min="1" value="1" style="width:90px"><button onclick="addPart()">أضف قطعة</button></div>' +
+    '<label class="muted">' + (d.type === 'صيانة فلتر' ? 'عملت إيه في الصيانة' : d.type === 'تركيب فلتر' ? 'ملاحظات التركيب' : 'تفاصيل العمل') + '</label>' +
+    '<textarea oninput="setDraft(\'notes\',this.value)">' + esc(d.notes || '') + '</textarea>' +
+    '<div class="row"><b>الإجمالي: ' + money(jobTotal(d)) + '</b><div class="acts">' + (S.editing ? '<button class="ghost" onclick="cancelEdit()">إلغاء</button>' : '') +
+    '<button onclick="addJob(\'' + cid + '\')">' + (S.editing ? 'حفظ التعديل' : 'حفظ العمل') + '</button></div></div></div>';
+}
+function addJob(cid) {
+  if (S.editing) return updateJob();
+  const d = S.draft || newDraft();
+  const total = jobTotal(d);
+  if (!d.title.trim() && d.type !== 'قطع من المخزن') return toast('اكتب وصف العمل');
+  if (!(total > 0)) return toast('حدد السعر أو أضف قطع من المخزن');
+  const title = d.title.trim() || 'قطع من المخزن';
+  const date = d.date || today(), payType = d.payType, inst = payType === 'تقسيط' ? (+d.inst || 0) : 0;
+  const batch = fdb.batch();
+  const jref = col('jobs').doc();
+  let fid = d.fid || '';
+  if (d.type === 'تركيب فلتر') {
+    const fref = col('filters').doc(); fid = fref.id;
+    batch.set(fref, { cid, name: title, install: date, months: +d.months || 6, last: '', nextDue: '', price: +d.price || 0, payType, productId: '', inst });
+  }
+  if (d.type === 'صيانة فلتر' && fid) batch.update(col('filters').doc(fid), { last: date });
+  batch.set(jref, { cid, type: d.type, title, date, price: +d.price || 0, parts: d.parts, total, payType, inst, fid, notes: d.notes || '' });
+  batch.set(col('tx').doc(), { cid, jobId: jref.id, fid, type: 'charge', amount: total, date, note: title });
+  if (payType === 'كاش') batch.set(col('tx').doc(), { cid, jobId: jref.id, fid, type: 'payment', amount: total, date, note: 'دفع كاش: ' + title });
+  d.parts.forEach(p => batch.update(col('products').doc(p.pid), { stock: firebase.firestore.FieldValue.increment(-p.qty) }));
+  batch.commit().then(() => { S.draft = null; toast('اتسجل العمل'); });
+}
+function startEditJob(id) {
+  const j = S.jobs.find(x => x.id === id); if (!j) return;
+  S.editing = id;
+  S.draft = { type: j.type, title: j.title, price: j.price || '', months: 6, date: j.date, payType: j.payType || 'كاش', inst: j.inst || '', fid: j.fid || '', notes: j.notes || '', parts: [...(j.parts || [])] };
+  S.open.fjob = true; render();
+  const fj = $('fjob'); if (fj) fj.scrollIntoView({ behavior: 'smooth' });
+}
+function cancelEdit() { S.editing = null; S.draft = null; S.open.fjob = false; render(); }
+function newLine(cid) {
+  S.editing = null; S.draft = newDraft(); S.draft.type = 'خدمة'; S.open.fjob = true; render();
+  const fj = $('fjob'); if (fj) fj.scrollIntoView({ behavior: 'smooth' });
+}
+function updateJob() {
+  const id = S.editing, old = S.jobs.find(x => x.id === id), d = S.draft;
+  if (!old || !d) return cancelEdit();
+  const total = jobTotal(d), title = d.title.trim() || 'قطع من المخزن', date = d.date || today();
+  if (!(total > 0)) return toast('حدد السعر أو أضف قطع من المخزن');
+  const payType = d.payType, inst = payType === 'تقسيط' ? (+d.inst || 0) : 0;
+  const batch = fdb.batch();
+  batch.update(col('jobs').doc(id), { type: d.type, title, date, price: +d.price || 0, parts: d.parts, total, payType, inst, notes: d.notes || '' });
+  S.tx.filter(t => t.jobId === id && t.type === 'charge').forEach(t => batch.update(col('tx').doc(t.id), { amount: total, date, note: title }));
+  if (payType === 'كاش') S.tx.filter(t => t.jobId === id && t.type === 'payment').forEach(t => batch.update(col('tx').doc(t.id), { amount: total, date }));
+  (old.parts || []).forEach(p => { if (S.products.some(x => x.id === p.pid)) batch.update(col('products').doc(p.pid), { stock: firebase.firestore.FieldValue.increment(p.qty) }); });
+  d.parts.forEach(p => batch.update(col('products').doc(p.pid), { stock: firebase.firestore.FieldValue.increment(-p.qty) }));
+  batch.commit().then(() => { S.editing = null; S.draft = null; S.open.fjob = false; toast('اتعدّل العمل'); });
+}
+function deleteJob(id) {
+  const j = S.jobs.find(x => x.id === id); if (!j) return;
+  const batch = fdb.batch();
+  S.tx.filter(t => t.jobId === id).forEach(t => batch.delete(col('tx').doc(t.id)));
+  (j.parts || []).forEach(p => { if (S.products.some(x => x.id === p.pid)) batch.update(col('products').doc(p.pid), { stock: firebase.firestore.FieldValue.increment(p.qty) }); });
+  batch.delete(col('jobs').doc(id));
+  batch.commit().then(() => toast('اتحذف العمل ورجعت القطع للمخزن'));
+}
+function jobsList(cid) {
+  return [...cJobs(cid)].sort((a, b) => b.date.localeCompare(a.date)).map(j => '<div class="item" style="display:block"><div class="row"><div><b>' + esc(j.title) + '</b>' +
+    '<small>' + j.date + ' · ' + esc(j.type) + ' · ' + (j.payType || 'كاش') + (j.payType === 'تقسيط' && j.inst ? ' · ' + j.inst + ' قسط' : '') + '</small>' +
+    (j.parts && j.parts.length ? '<small>الأصناف: ' + j.parts.map(p => esc(p.name) + ' × ' + p.qty).join('، ') + '</small>' : '') +
+    (j.notes ? '<small>' + (j.type === 'صيانة فلتر' ? 'عملت: ' : 'ملاحظات: ') + esc(j.notes) + '</small>' : '') + '</div>' +
+    '<div class="acts"><b>' + money(j.total) + '</b><button class="ghost" onclick="startEditJob(\'' + j.id + '\')">تعديل</button><button class="danger" onclick="sure(this,()=>deleteJob(\'' + j.id + '\'))">حذف</button></div></div></div>').join('') ||
+    '<p class="muted">مفيش أعمال مسجلة</p>';
+}
+function jobRowsHtml(cid) {
+  return cJobs(cid).map(j => {
+    const paid = S.tx.filter(t => t.jobId === j.id && t.type === 'payment').reduce((s, t) => s + t.amount, 0);
+    return '<tr><td>' + esc(j.title) + ' (' + esc(j.type) + ')</td><td>' + (j.payType || 'كاش') + '</td><td>' + money(j.total) + '</td><td>' + money(paid) + '</td><td>' + money(Math.max(0, j.total - paid)) + '</td></tr>';
+  }).join('');
+}
+function resetClient(cid) {
+  const batch = fdb.batch();
+  cJobs(cid).forEach(j => (j.parts || []).forEach(p => { if (S.products.some(x => x.id === p.pid)) batch.update(col('products').doc(p.pid), { stock: firebase.firestore.FieldValue.increment(p.qty) }); }));
+  batch.commit()
+    .then(() => Promise.all(['filters', 'tx', 'visits', 'messages', 'jobs', 'orders'].map(c => deleteWhere(c, 'cid', cid))))
+    .then(() => col('clients').doc(cid).update({ plan: firebase.firestore.FieldValue.delete(), nextVisit: firebase.firestore.FieldValue.delete(), notes: '' }))
+    .then(() => toast('اتصفر حساب العميل، وفضلت بياناته الأساسية'));
+}
+
+/* ---------- next visit ---------- */
+function saveNextVisit(cid) {
+  const date = $('nvd').value, task = $('nvt').value.trim(), confirmed = $('nvc').checked;
+  if (!date) return toast('اختار معاد الزيارة');
+  col('clients').doc(cid).update({ nextVisit: { date, task, confirmed } }).then(() => toast('اتحفظت الزيارة الجاية'));
+}
+function completeVisit(cid) {
+  const c = getC(cid); if (!c || !c.nextVisit) return;
+  const batch = fdb.batch();
+  batch.set(col('visits').doc(), { cid, date: today(), note: c.nextVisit.task || '', done: true });
+  batch.update(col('clients').doc(cid), { nextVisit: firebase.firestore.FieldValue.delete() });
+  batch.commit().then(() => toast('اتسجلت الزيارة'));
+}
+
+/* ---------- filters & transactions ---------- */
+function pickProduct(sel) {
+  const o = sel.options[sel.selectedIndex];
+  if (!sel.value) return;
+  $('fn').value = o.text.trim();
+  $('fpr').value = o.dataset.price || '';
+}
+function addFilter(cid) {
+  const name = $('fn').value.trim(), install = $('fi').value, months = +$('fm').value, last = $('fl').value;
+  const price = +$('fpr').value || 0, payType = $('fpt').value, productId = $('fpsel').value || '', inst = +$('fic').value || 0;
+  if (!name || !install || !(months > 0)) return toast('اكتب الاسم وتاريخ التركيب والمدة');
+  const ref = col('filters').doc();
+  const batch = fdb.batch();
+  batch.set(ref, { cid, name, install, months, last: last || '', nextDue: '', price, payType, productId, inst: payType === 'تقسيط' ? inst : 0 });
+  if (price > 0) {
+    batch.set(col('tx').doc(), { cid, fid: ref.id, type: 'charge', amount: price, date: install, note: 'فلتر: ' + name });
+    if (payType === 'كاش') batch.set(col('tx').doc(), { cid, fid: ref.id, type: 'payment', amount: price, date: install, note: 'دفع كاش: ' + name });
+  }
+  batch.commit().then(() => toast('اتضاف الفلتر'));
+}
+function changeFilter(id) { col('filters').doc(id).update({ last: today() }).then(() => toast('اتسجل تغيير الفلتر')); }
+function addTx(cid) {
+  const amount = +$('ta').value;
+  if (!(amount > 0)) return toast('ادخل مبلغ صح');
+  col('tx').add({ cid, fid: $('tf').value || '', type: $('tt').value, amount, date: $('td').value || today(), note: $('tn').value.trim() }).then(() => toast('اتسجلت الحركة'));
+}
+function toggleVisitDone(id, done) { col('visits').doc(id).update({ done }); }
+function saveLoc(cid) {
+  const t = $('loc').value;
+  const m = t.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/) || t.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+  if (!m) return toast('مش لاقي إحداثيات في النص');
+  col('clients').doc(cid).update({ lat: +m[1], lng: +m[2] }).then(() => toast('اتحفظ اللوكيشن'));
+}
+function useMyLoc(cid) {
+  if (!navigator.geolocation) return toast('المتصفح مش بيدعم الموقع');
+  navigator.geolocation.getCurrentPosition(p => {
+    col('clients').doc(cid).update({ lat: p.coords.latitude, lng: p.coords.longitude }).then(() => toast('اتحفظ موقعك'));
+  }, () => toast('مقدرتش أجيب الموقع، تأكد من الإذن'));
+}
+
+/* ---------- chat ---------- */
+function chatBox(cid, from) {
+  const msgs = cMsgs(cid).map(m => '<div class="bubble ' + (m.from === from ? 'me' : '') + '"><small>' + (m.from === 'admin' ? 'المحل' : 'العميل') + '</small>' + esc(m.text) + '</div>').join('') || '<p class="muted">مفيش رسايل لسه</p>';
+  return '<div class="chat" id="chatbox">' + msgs + '</div><div class="row2"><input id="chatin" placeholder="اكتب رسالة" onkeydown="if(event.key===\'Enter\')sendMsg(\'' + cid + '\',\'' + from + '\')"><button onclick="sendMsg(\'' + cid + '\',\'' + from + '\')">إرسال</button></div>';
+}
+function sendMsg(cid, from) {
+  const text = $('chatin').value.trim(); if (!text) return;
+  col('messages').add({ cid, from, text, at: firebase.firestore.FieldValue.serverTimestamp() }).then(() => { $('chatin').value = ''; });
+}
+
+/* ---------- calendar ---------- */
+function calendarTab() {
+  const m = S.calMonth, y = m.getFullYear(), mo = m.getMonth();
+  const days = new Date(y, mo + 1, 0).getDate(), startDow = new Date(y, mo, 1).getDay();
+  let cells = DAYS.map(d => '<div class="dn">' + d + '</div>').join('');
+  for (let i = 0; i < startDow; i++) cells += '<div></div>';
+  for (let d = 1; d <= days; d++) {
+    const ds = y + '-' + pad(mo + 1) + '-' + pad(d);
+    const done = S.visits.filter(v => v.done && v.date === ds).length;
+    const planned = S.clients.filter(c => c.nextVisit && c.nextVisit.date === ds).length;
+    const jobsN = S.jobs.filter(j => j.date === ds);
+    cells += '<div class="day ' + (ds === today() ? 'today' : '') + ' ' + (S.calDay === ds ? 'sel' : '') + '" onclick="pickDay(\'' + ds + '\')"><b>' + d + '</b>' +
+      (done ? '<span class="cnt">✓ ' + done + '</span>' : '') + (planned ? '<small>📅 ' + planned + '</small>' : '') +
+      (jobsN.length ? '<small>🔧 ركب ' + jobsN.filter(j => j.type === 'تركيب فلتر').length + ' · صيانة ' + jobsN.filter(j => j.type === 'صيانة فلتر').length + '</small>' : '') + '</div>';
+  }
+  let dayList = '<p class="muted">اضغط على يوم عشان تشوف الزيارات</p>';
+  if (S.calDay) {
+    const jobsHtml = S.jobs.filter(j => j.date === S.calDay).map(j => { const c = getC(j.cid); return c ? '<div class="item"><div><b>' + esc(c.name) + '</b><small>' + esc(j.type) + ' · ' + esc(j.title) +
+      (j.parts && j.parts.length ? ' · قطع: ' + j.parts.map(p => esc(p.name) + ' × ' + p.qty).join('، ') : '') + '</small></div><span class="chip">' + money(j.total) + '</span></div>' : ''; }).join('');
+    const planned = S.clients.filter(c => c.nextVisit && c.nextVisit.date === S.calDay).map(c =>
+      '<div class="item" style="cursor:pointer" onclick="openClient(\'' + c.id + '\')"><div><b>' + esc(c.name) + '</b><small>' + esc(c.nextVisit.task || '') + '</small></div>' +
+      '<div class="acts"><span class="chip ' + (c.nextVisit.confirmed ? 'green' : '') + '">' + (c.nextVisit.confirmed ? 'مثبتة' : 'مجدولة') + '</span>' +
+      '<button class="ghost" onclick="event.stopPropagation();completeVisit(\'' + c.id + '\')">تمت ✓</button></div></div>').join('');
+    const done = S.visits.filter(v => v.done && v.date === S.calDay).map(v => {
+      const c = getC(v.cid); return c ? '<div class="item"><div><b class="green">' + esc(c.name) + '</b><small>' + esc(v.note) + '</small></div><span class="chip green">اتزار</span></div>' : '';
+    }).join('');
+    dayList = (jobsHtml || planned || done) ? jobsHtml + planned + done : '<p class="muted">مفيش حاجة في اليوم ده</p>';
+  }
+  const monthDone = S.visits.filter(v => v.done && v.date.startsWith(y + '-' + pad(mo + 1))).length;
+  return '<div class="card"><div class="row"><button class="ghost" onclick="moveMonth(-1)">‹ الشهر اللي فات</button>' +
+    '<h3 style="margin:0">' + m.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' }) + '</h3>' +
+    '<button class="ghost" onclick="moveMonth(1)">الشهر الجاي ›</button></div>' +
+    '<p class="muted">عدد الزيارات اللي اتعملت الشهر ده: <b>' + monthDone + '</b></p>' +
+    '<div class="cal">' + cells + '</div>' +
+    '<div class="legend" style="margin-top:8px"><span><i style="background:#1e8449"></i>اتزار (✓)</span><span><i style="background:#d68910"></i>مجدولة (📅)</span></div></div>' +
+    '<div class="card"><h3>' + (S.calDay || 'اختار يوم') + '</h3>' + dayList + '</div>';
+}
+function moveMonth(n) { const m = S.calMonth; S.calMonth = new Date(m.getFullYear(), m.getMonth() + n, 1); render(); }
+function pickDay(ds) { S.calDay = ds; render(); }
+
+/* ---------- products ---------- */
+function productsTab() {
+  const rows = S.products.map(p => {
+    const inst = S.filters.filter(f => f.productId === p.id || (!f.productId && f.name === p.name));
+    const who = inst.map(f => { const c = getC(f.cid); return c ? '<div class="item"><div><b>' + esc(c.name) + '</b><small>' + esc(c.phone) + ' · تركيب: ' + f.install + '</small></div><span class="chip">' + (f.payType || '—') + '</span></div>' : ''; }).join('') || '<p class="muted">محدش ركّبه لسه</p>';
+    return '<div class="item" style="display:block"><div class="row">' +
+      '<div class="row" style="flex:1">' + (p.photo ? '<img class="thumb" src="' + esc(p.photo) + '">' : '<span class="ico sm ' + (p.cat === 'شموع' ? 'o' : p.cat === 'أجهزة' ? 'g' : p.cat === 'خدمات' ? 'r' : '') + '">' + (CAT_ICON[p.cat] || '🏷️') + '</span>') + photoInput('products', p.id) +
+      '<input value="' + esc(p.name) + '" onchange="col(\'products\').doc(\'' + p.id + '\').update({name:this.value})" style="flex:1;min-width:140px">' +
+      '<select style="width:auto" onchange="col(\'products\').doc(\'' + p.id + '\').update({cat:this.value})">' +
+      CATS.map(k => '<option ' + (k === p.cat ? 'selected' : '') + '>' + k + '</option>').join('') + '</select></div>' +
+      '<div class="acts"><span class="chip">مخزون ' + (p.stock || 0) + '</span><input type="number" min="0" class="sm" placeholder="المخزون" value="' + (p.stock || 0) + '" onchange="col(\'products\').doc(\'' + p.id + '\').update({stock:+this.value})"><input type="number" min="0" class="sm" value="' + p.price + '" onchange="col(\'products\').doc(\'' + p.id + '\').update({price:+this.value})">' +
+      (p.cat === 'فلاتر' || p.cat === 'أجهزة' ? '<button class="ghost" onclick="toggleForm(\'pv' + p.id + '\')">مين ركّبه (' + inst.length + ')</button>' : '') +
+      '<button class="danger" onclick="sure(this,()=>delDoc(\'products\',\'' + p.id + '\'))">حذف</button></div></div>' +
+      '<div id="pv' + p.id + '" class="hide" style="margin-top:8px">' + who + '</div></div>';
+  }).join('');
+  return '<div class="card"><h3>الأصناف والأسعار</h3><p class="muted">أي تعديل بيتحفظ فورًا، والعميل بيشوف الأسعار دي. دوس "مين ركّبه" عشان تشوف العملاء اللي ركّبوا كل نوع.</p>' +
+    '<div class="form"><input id="pn" placeholder="اسم الصنف (مثلاً: فلتر رواسب 5 مراحل)">' +
+    '<select id="pc">' + CATS.map(k => '<option>' + k + '</option>').join('') + '</select>' +
+    '<input id="pp" type="number" min="0" placeholder="السعر"><button onclick="addProd()">إضافة صنف</button></div>' + rows + '</div>';
+}
+function addProd() {
+  const name = $('pn').value.trim(), cat = $('pc').value, price = +$('pp').value || 0;
+  if (!name) return toast('اكتب اسم الصنف');
+  col('products').add({ name, cat, price }).then(() => toast('اتضاف الصنف'));
+}
+
+/* ---------- orders ---------- */
+function ordersTab() {
+  const list = [...S.orders].sort((a, b) => b.date.localeCompare(a.date)).map(o => {
+    const c = getC(o.cid);
+    return '<div class="card"><div class="row"><b>' + (c ? esc(c.name) : 'عميل محذوف') + ' — ' + o.date + '</b>' +
+      '<select style="width:auto" onchange="col(\'orders\').doc(\'' + o.id + '\').update({status:this.value})">' +
+      ['جديد', 'تم التجهيز', 'تم التسليم', 'ملغي'].map(s => '<option ' + (s === o.status ? 'selected' : '') + '>' + s + '</option>').join('') + '</select></div>' +
+      '<ul>' + o.items.map(i => '<li>' + esc(i.name) + ' × ' + i.qty + ' = ' + money(i.qty * i.price) + '</li>').join('') + '</ul>' +
+      '<div class="row"><b>الإجمالي: ' + money(orderTotal(o)) + '</b><div class="acts">' +
+      (o.billed ? '<span class="chip green">اتحولت لمطالبة</span>' : '<button onclick="billOrder(\'' + o.id + '\')">تحويل لمطالبة</button>') +
+      '<button class="danger" onclick="sure(this,()=>delDoc(\'orders\',\'' + o.id + '\'))">حذف</button></div></div></div>';
+  }).join('');
+  return '<h3>طلبات العملاء</h3>' + (list || '<p class="muted">مفيش طلبات لسه</p>');
+}
+function billOrder(id) {
+  const o = S.orders.find(x => x.id === id);
+  if (!getC(o.cid)) return toast('العميل ده اتحذف');
+  col('tx').add({ cid: o.cid, type: 'charge', amount: orderTotal(o), date: today(), note: 'طلب: ' + o.items.map(i => i.name + ' × ' + i.qty).join('، ') })
+    .then(() => col('orders').doc(id).update({ billed: true }))
+    .then(() => toast('اتحولت الطلبية لمطالبة'));
+}
+
+/* ---------- finance ---------- */
+function financeTab() {
+  const totCh = S.clients.reduce((s, c) => s + charges(c.id), 0);
+  const totPay = S.clients.reduce((s, c) => s + payments(c.id), 0);
+  const exp = sumExp();
+  const rowsCl = [...S.clients].sort((a, b) => owed(b.id) - owed(a.id)).map(c => '<tr style="cursor:pointer" onclick="openClient(\'' + c.id + '\')"><td>' + esc(c.name) + '</td><td>' + money(charges(c.id)) + '</td><td>' + money(payments(c.id)) + '</td><td class="' + (owed(c.id) > 0 ? 'red' : 'green') + '">' + money(owed(c.id)) + '</td></tr>').join('');
+  const expRows = [...S.expenses].sort((a, b) => b.date.localeCompare(a.date)).map(e => '<div class="item"><div><b>' + money(e.amount) + '</b><small>' + e.date + ' · ' + esc(e.note) + '</small></div>' +
+    '<button class="danger" onclick="sure(this,()=>delDoc(\'expenses\',\'' + e.id + '\'))">حذف</button></div>').join('') || '<p class="muted">مفيش مصروفات</p>';
+  return '<section class="kpis">' + kpi('إجمالي المطالبات', money(totCh)) + kpi('المحصّل', money(totPay), 'green') + kpi('المستحق (عليهم)', money(receivable()), 'red') +
+    kpi('المصروفات', money(exp), 'amber') + kpi('صافي (محصّل − مصروفات)', money(totPay - exp)) + '</section>' +
+    '<div class="card"><h3>المحصّل مقابل المصروفات (آخر 6 شهور)</h3>' + chart() + '</div>' +
+    '<div class="card"><h3>أرصدة العملاء</h3><table><tr><th>العميل</th><th>مطالبات</th><th>مدفوع</th><th>الرصيد</th></tr>' + rowsCl + '</table></div>' +
+    '<div class="card"><h3>المصروفات</h3><div class="form"><input id="ed" type="date" value="' + today() + '"><input id="ea" type="number" min="0" placeholder="المبلغ"><input id="en" placeholder="البيان"><button onclick="addExp()">تسجيل مصروف</button></div>' + expRows + '</div>';
+}
+function chart() {
+  const now = new Date(), months = [];
+  for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ k: d.getFullYear() + '-' + pad(d.getMonth() + 1), l: d.toLocaleDateString('ar-EG', { month: 'short' }), inc: 0, exp: 0 }); }
+  S.tx.forEach(t => { if (t.type === 'payment') { const m = months.find(x => x.k === t.date.slice(0, 7)); if (m) m.inc += t.amount; } });
+  S.expenses.forEach(e => { const m = months.find(x => x.k === e.date.slice(0, 7)); if (m) m.exp += e.amount; });
+  const max = Math.max(1, ...months.map(m => Math.max(m.inc, m.exp)));
+  const W = 600, H = 220, base = H - 30, gap = W / 6, bw = 26, top = 20;
+  let bars = '';
+  months.forEach((m, i) => {
+    const x = i * gap + gap / 2, hi = (m.inc / max) * (base - top), he = (m.exp / max) * (base - top);
+    bars += '<rect x="' + (x - bw - 2) + '" y="' + (base - hi) + '" width="' + bw + '" height="' + hi + '" rx="4" fill="#1e8449"><title>محصّل: ' + money(m.inc) + '</title></rect>' +
+      '<rect x="' + (x + 2) + '" y="' + (base - he) + '" width="' + bw + '" height="' + he + '" rx="4" fill="#d68910"><title>مصروفات: ' + money(m.exp) + '</title></rect>' +
+      '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle" font-size="13" fill="currentColor">' + m.l + '</text>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="رسم بياني"><line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="#c9d4db"/>' + bars + '</svg>' +
+    '<div class="legend"><span><i style="background:#1e8449"></i>محصّل</span><span><i style="background:#d68910"></i>مصروفات</span></div>';
+}
+function addExp() {
+  const amount = +$('ea').value;
+  if (!(amount > 0)) return toast('ادخل مبلغ صح');
+  col('expenses').add({ date: $('ed').value || today(), amount, note: $('en').value.trim() }).then(() => toast('اتسجل المصروف'));
+}
+
+/* ---------- settings ---------- */
+function settingsTab() {
+  return '<div class="card"><h3>بيانات المحل</h3><div class="form"><input id="sh" placeholder="اسم المحل" value="' + esc(S.settings.shop) + '">' +
+    '<input id="sp" inputmode="tel" placeholder="رقم التواصل اللي يظهر للعميل" value="' + esc(S.settings.phone) + '"><button onclick="saveSettings()">حفظ</button></div></div>' +
+    '<div class="card"><h3>كلمة سر المدير</h3><div class="form"><input id="ao" type="password" placeholder="الكلمة الحالية"><input id="an" type="password" placeholder="الكلمة الجديدة"><button onclick="changeAdminPwd()">تغيير</button></div></div>';
+}
+function saveSettings() {
+  col('settings').doc('main').set({ shop: $('sh').value.trim() || S.settings.shop, phone: $('sp').value.trim(), adminPwd: S.settings.adminPwd }, { merge: true })
+    .then(() => toast('اتحفظت البيانات'));
+}
+function changeAdminPwd() {
+  if ($('ao').value !== S.settings.adminPwd) return toast('الكلمة الحالية غلط');
+  if (!$('an').value) return toast('اكتب الكلمة الجديدة');
+  col('settings').doc('main').set({ adminPwd: $('an').value }, { merge: true }).then(() => toast('اتغيرت كلمة سر المدير'));
+}
+
+/* ---------- client portal ---------- */
+function clientView() {
+  const c = getC(S.cid);
+  if (!c) { S.role = null; return loginView(); }
+  const b = owed(c.id), pl = planInfo(c), nv = c.nextVisit;
+  const msg = b > 0 ? 'عليك مبلغ ' + money(b) + '، لو سمحت سدد في أقرب وقت.' : b < 0 ? 'رصيدك لدينا ' + money(-b) + '.' : 'حسابك خالص، شكرًا ليك.';
+  const fl = cFilters(c.id).map(f => { const s = fStatus(f); return '<div class="item"><div class="row">' + (f.photo ? '<img class="thumb" src="' + esc(f.photo) + '">' : '<span class="ico o sm">🕯️</span>') +
+    '<div><b>' + esc(f.name) + '</b><small>آخر تغيير: ' + (f.last || f.install) + ' · الاستبدال كل ' + f.months + ' شهر</small>' +
+    '<small class="' + fColor(s.days) + '">موعد التغيير: ' + s.due + ' (' + fLabel(s.days) + ')</small></div></div></div>'; }).join('') || '<p class="muted">مفيش فلاتر مسجلة باسمك</p>';
+  const st = [...cTx(c.id)].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20).map(t => '<div class="item"><div><b class="' + (t.type === 'charge' ? 'red' : 'green') + '">' +
+    (t.type === 'charge' ? 'مطالبة ' : 'دفعة ') + money(t.amount) + '</b><small>' + t.date + ' · ' + esc(t.note) + '</small></div></div>').join('') || '<p class="muted">مفيش حركات</p>';
+  const nvTxt = nv && nv.date ? '<div class="item"><div><b>' + nv.date + '</b><small>' + esc(nv.task || '') + '</small></div><span class="chip ' + (nv.confirmed ? 'green' : '') + '">' + (nv.confirmed ? 'مثبتة' : 'مش مثبتة') + '</span></div>' : '<p class="muted">مفيش زيارة متحددة</p>';
+  const cats = [...new Set(S.products.map(p => p.cat))];
+  const catalog = '<div class="store">' + S.products.map(p => '<div class="pcard"><div class="pimg">' +
+    (p.photo ? '<img src="' + esc(p.photo) + '" style="width:100%;height:100%;object-fit:cover">' : (CAT_ICON[p.cat] || '🏷️')) + '</div>' +
+    '<b>' + esc(p.name) + '</b><span class="pprice">' + money(p.price) + '</span>' +
+    '<input type="number" min="0" value="0" class="qty" data-pid="' + p.id + '" aria-label="الكمية"></div>').join('') + '</div>';
+  const mine = S.orders.filter(o => o.cid === c.id).sort((a, b) => b.date.localeCompare(a.date)).map(o => '<div class="item"><div><b>' + o.date + '</b><small>' +
+    o.items.map(i => esc(i.name) + ' × ' + i.qty).join('، ') + '</small></div><span class="chip">' + o.status + '</span></div>').join('') || '<p class="muted">مفيش طلبات</p>';
+  return '<header><div class="row">' + (c.photo ? '<img class="thumb" src="' + esc(c.photo) + '">' : '<span class="ico sm">👤</span>') + '<h2>أهلاً ' + esc(c.name) + '</h2></div><button class="ghost" onclick="logout()">خروج</button></header>' +
+    '<div class="wrap">' +
+    '<div class="card"><h3>حسابك</h3>' + (pl ? '<p>اشتراكك: <b>' + esc(pl.name || 'باقة') + '</b> · لحد ' + pl.end + ' · <span class="' + (pl.days < 0 ? 'red' : pl.days <= 14 ? 'amber' : 'green') + '">' + (pl.days < 0 ? 'منتهي' : 'باقي ' + pl.days + ' يوم') + '</span></p>' : '') +
+    '<div class="kpis">' + kpi('إجمالي المطالبات', money(charges(c.id))) + kpi('المدفوع', money(payments(c.id)), 'green') + kpi(b > 0 ? 'عليك' : 'رصيدك', money(Math.abs(b)), b > 0 ? 'red' : 'green') + '</div><p>' + msg + '</p>' +
+    (S.settings.phone ? '<p class="muted">للتواصل: ' + esc(S.settings.phone) + '</p>' : '') + '</div>' +
+    '<div class="grid2"><div class="card"><h3>زيارتك الجاية</h3>' + nvTxt + '</div>' +
+    '<div class="card"><h3>الفلاتر وموعد التغيير</h3>' + fl + '</div></div>' +
+    '<div class="card"><h3>كشف الحساب (آخر 20 حركة)</h3>' + st + '</div>' +
+    '<div class="card"><h3>كلم المحل</h3>' + chatBox(c.id, 'client') + '</div>' +
+    '<div class="card"><h3>الأصناف والأسعار واطلب</h3><p class="muted">اكتب الكمية اللي محتاجها وابعت الطلب.</p>' + catalog +
+    '<div class="btns"><button onclick="submitOrder()">ابعت الطلب</button></div></div>' +
+    '<div class="card"><h3>طلباتي</h3>' + mine + '</div></div>';
+}
+function submitOrder() {
+  const items = [...document.querySelectorAll('.qty')].map(i => ({ pid: i.dataset.pid, qty: +i.value })).filter(i => i.qty > 0)
+    .map(i => { const p = S.products.find(x => x.id === i.pid); return { name: p.name, qty: i.qty, price: p.price }; });
+  if (!items.length) return toast('اختار صنف واحد على الأقل');
+  col('orders').add({ cid: S.cid, date: today(), items, status: 'جديد', billed: false }).then(() => toast('اتبعت الطلب للمحل'));
+}
+
+/* ---------- start ---------- */
+window.addEventListener('unhandledrejection', e => {
+  const msg = (e.reason && e.reason.message) || String(e.reason);
+  toast('خطأ: ' + msg);
+});
+if (configured) listen();
+render();
+</script>
+</body>
+</html>
